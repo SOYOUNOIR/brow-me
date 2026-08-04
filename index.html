@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#6e4d42" />
+  <meta name="description" content="내 얼굴에 어울리는 눈썹을 미리 체험하고 예약하세요." />
+  <title>BROW:MATE | 나에게 맞는 눈썹 찾기</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="처음으로"><span>BROW</span>:MATE</a>
+    <button class="ghost small" id="restartBtn" type="button">처음부터</button>
+  </header>
+
+  <main>
+    <section class="hero screen active" id="home">
+      <div class="eyebrow-label">나만의 눈썹 프리뷰</div>
+      <h1>내 얼굴에 먼저<br><em>그려보세요.</em></h1>
+      <p>사진 한 장으로 여러 눈썹을 비교하고, 가장 마음에 드는 디자인으로 상담을 예약하세요.</p>
+      <div class="hero-art" aria-hidden="true">
+        <div class="face"><i class="brow left"></i><i class="brow right"></i><i class="nose"></i><i class="mouth"></i></div>
+      </div>
+      <button class="primary wide" data-next="photo" type="button">눈썹 찾아보기 <span>→</span></button>
+      <div class="trust"><span>사진은 기기 안에서만 처리돼요</span><span>약 3분 소요</span></div>
+    </section>
+
+    <section class="screen" id="photo">
+      <div class="step"><span>01</span><div><b style="width:25%"></b></div><small>사진 선택</small></div>
+      <h2>정면 사진을<br>준비해 주세요</h2>
+      <p class="sub">밝은 곳에서 앞머리가 눈썹을 가리지 않은 사진이 가장 정확해요.</p>
+      <label class="photo-option camera">
+        <span class="option-icon">⌾</span><span><b>지금 사진 촬영하기</b><small>카메라로 정면 셀카를 찍어요</small></span><span>›</span>
+        <input id="cameraInput" type="file" accept="image/*" capture="user" />
+      </label>
+      <label class="photo-option">
+        <span class="option-icon">▧</span><span><b>앨범에서 선택하기</b><small>기존 사진을 불러와요</small></span><span>›</span>
+        <input id="galleryInput" type="file" accept="image/*" />
+      </label>
+      <div class="tips"><b>좋은 사진 체크</b><span>✓ 얼굴이 정면을 향해요</span><span>✓ 양쪽 눈썹이 모두 보여요</span><span>✓ 필터가 없는 선명한 사진이에요</span></div>
+    </section>
+
+    <section class="screen editor-screen" id="editor">
+      <div class="step"><span>02</span><div><b style="width:50%"></b></div><small>디자인 선택</small></div>
+      <h2>어떤 인상이<br>마음에 드세요?</h2>
+      <p class="sub">눈썹을 고른 뒤 내 얼굴에 맞게 세밀하게 조정해 보세요.</p>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="previewCanvas"></canvas>
+        <div class="canvas-guide">두 손가락으로 확대 · 드래그로 위치 조정</div>
+      </div>
+      <div class="styles" id="styleList" aria-label="눈썹 스타일"></div>
+      <div class="adjust-card">
+        <div class="adjust-head"><b>세부 조정</b><button id="resetAdjust" class="text-btn" type="button">초기화</button></div>
+        <label>크기 <input id="sizeRange" type="range" min="55" max="145" value="100" /></label>
+        <label>눈썹 간격 <input id="gapRange" type="range" min="60" max="160" value="100" /></label>
+        <label>각도 <input id="angleRange" type="range" min="-15" max="15" value="0" /></label>
+        <label>농도 <input id="opacityRange" type="range" min="25" max="100" value="78" /></label>
+        <label>색상 <span class="colors" id="colorList"></span></label>
+      </div>
+      <button class="primary wide" id="chooseBtn" type="button">이 눈썹으로 선택하기 <span>→</span></button>
+    </section>
+
+    <section class="screen" id="result">
+      <div class="step"><span>03</span><div><b style="width:75%"></b></div><small>결과 확인</small></div>
+      <div class="result-title">나의 선택은<br><em id="resultStyle">소프트 아치</em></div>
+      <div class="result-image"><img id="resultImage" alt="선택한 눈썹 미리보기" /><span>MY BROW PICK</span></div>
+      <div class="result-actions">
+        <button class="ghost" id="editAgain" type="button">다시 수정</button>
+        <button class="ghost" id="downloadBtn" type="button">사진 저장</button>
+      </div>
+      <div class="consult-note"><span>✦</span><div><b>상담할 때 그대로 보여주세요</b><p>사진은 참고용이며 실제 시술 디자인은 얼굴 골격과 근육 움직임을 확인한 후 결정해요.</p></div></div>
+      <button class="primary wide" data-next="booking" type="button">이 디자인으로 예약하기 <span>→</span></button>
+    </section>
+
+    <section class="screen" id="booking">
+      <div class="step"><span>04</span><div><b style="width:100%"></b></div><small>상담 예약</small></div>
+      <h2>상담 예약 정보를<br>입력해 주세요</h2>
+      <form id="bookingForm">
+        <label>이름<input name="name" required autocomplete="name" placeholder="이름을 입력하세요" /></label>
+        <label>연락처<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" /></label>
+        <label>희망 날짜<input name="date" id="dateInput" required type="date" /></label>
+        <label>희망 시간<select name="time" required><option value="">시간을 선택하세요</option><option>10:00</option><option>11:30</option><option>13:00</option><option>14:30</option><option>16:00</option><option>17:30</option></select></label>
+        <label>요청사항<textarea name="note" rows="3" placeholder="평소 눈썹 고민이나 원하는 느낌을 알려주세요"></textarea></label>
+        <label class="agree"><input type="checkbox" required /> 개인정보 수집 및 상담 연락에 동의합니다.</label>
+        <button class="primary wide" type="submit">예약 신청하기 <span>→</span></button>
+      </form>
+    </section>
+
+    <section class="screen done" id="done">
+      <div class="done-mark">✓</div><div class="eyebrow-label">예약 신청 완료</div>
+      <h2><span id="customerName">고객</span>님,<br>곧 연락드릴게요.</h2>
+      <p class="sub">예약 확정은 담당자의 연락 후 완료됩니다.<br>선택하신 눈썹 사진을 상담 때 확인해 드릴게요.</p>
+      <div class="booking-summary" id="bookingSummary"></div>
+      <button class="primary wide" id="finishBtn" type="button">처음으로 돌아가기</button>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
