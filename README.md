@@ -14,6 +14,7 @@
 - 브라우저 로컬 저장소 자동 저장
 - PC와 모바일 반응형 화면
 - `@soyou.noir` 비즈니스 계정 연결 준비 화면
+- Meta Business Suite 실제 Instagram Inbox 바로가기
 - 실제 고객 데이터가 없는 빈 상태로 시작
 
 ## 실행
@@ -27,6 +28,8 @@ npx serve .
 ## 실제 채널 자동 연동 전 확인 사항
 
 현재 버전은 DM·문자·전화 내용을 직접 기록하는 즉시 사용 가능한 MVP입니다. 자동 수집에는 별도 설정이 필요합니다.
+
+현재 로그인된 Meta Business Suite에서는 Instagram Inbox 접근이 확인되어 앱에서 실제 받은편지함으로 바로 이동할 수 있습니다. Meta 개발자 API 접근 권한이 활성화되기 전까지는 DM 상담 후 예약만 살롱노트에 직접 기록하는 방식으로 운영합니다.
 
 - Instagram Messaging API: Meta 비즈니스 계정, 연결된 Facebook 페이지, 앱 검수 및 웹훅
 - 문자: 알리고·솔라피·Twilio 등 문자 사업자 API와 수신 번호
