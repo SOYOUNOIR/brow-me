@@ -1,70 +1,105 @@
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-const screens = $$('.screen');
-const canvas = $('#previewCanvas');
-const ctx = canvas.getContext('2d');
-const photo = new Image();
-let current = 'home';
-let dragging = false, lastPoint = null, lastPinch = 0;
+const channelName = { instagram: '인스타 DM', sms: '문자', call: '전화' };
+const initials = (name) => name.slice(0, 1);
+const todayISO = new Date().toISOString().slice(0, 10);
 
-const styles = [
-  {name:'소프트 아치', path:[[0,.70],[.18,.43],[.48,.27],[.73,.38],[1,.62]], thick:.17},
-  {name:'내추럴 일자', path:[[0,.62],[.25,.49],[.58,.46],[.82,.51],[1,.64]], thick:.18},
-  {name:'세미 아치', path:[[0,.72],[.22,.48],[.56,.29],[.78,.40],[1,.63]], thick:.16},
-  {name:'슬림 일자', path:[[0,.59],[.28,.50],[.62,.48],[.85,.53],[1,.64]], thick:.11},
-  {name:'클래식 아치', path:[[0,.75],[.20,.50],[.55,.18],[.74,.32],[1,.66]], thick:.17},
-  {name:'젠틀 라운드', path:[[0,.72],[.25,.43],[.55,.35],[.78,.46],[1,.67]], thick:.19}
+const seedBookings = [
+  {id:'b1',name:'김서연',phone:'010-2481-3092',channel:'instagram',date:todayISO,time:'10:30',service:'자연눈썹',price:170000,deposit:50000,status:'예약확정',memo:'결 정돈된 일자형, 첫 시술이라 자연스럽게'},
+  {id:'b2',name:'이하늘',phone:'010-6812-4430',channel:'sms',date:todayISO,time:'13:00',service:'눈썹 리터치',price:80000,deposit:0,status:'예약확정',memo:'지난 시술 후 6주 리터치'},
+  {id:'b3',name:'박지우',phone:'@jiwoo_daily',channel:'instagram',date:todayISO,time:'16:30',service:'콤보눈썹',price:190000,deposit:50000,status:'예약금대기',memo:'붉은 잔흔 있음. 방문 시 상태 확인'},
+  {id:'b4',name:'최유진',phone:'010-9913-2054',channel:'call',date:shiftDate(1),time:'11:00',service:'그라데이션',price:180000,deposit:50000,status:'예약확정',memo:'오전 시간 선호'},
+  {id:'b5',name:'정수아',phone:'010-7771-9021',channel:'sms',date:shiftDate(2),time:'14:00',service:'자연눈썹',price:170000,deposit:0,status:'문의',memo:'수유 중 시술 가능 여부 문의'},
+  {id:'b6',name:'오민지',phone:'@minz.zip',channel:'instagram',date:shiftDate(-2),time:'12:30',service:'자연눈썹',price:170000,deposit:50000,status:'시술완료',memo:'다음 리터치 9월 중 안내'}
 ];
-const colors = ['#2b211e','#49342d','#68483c','#855f50'];
-const state = {style:0,size:100,gap:100,angle:0,opacity:78,color:1,x:0,y:0};
+const seedThreads = [
+  {id:'t1',name:'김서연',contact:'@seoyeon_k',channel:'instagram',unread:true,time:'오전 9:42',preview:'이번 주 금요일 오전도 가능할까요?',memo:'자연스럽고 결이 살아있는 스타일 선호',messages:[{me:false,text:'안녕하세요! 자연눈썹 예약 문의드려요.',time:'오전 9:31'},{me:true,text:'안녕하세요, 소유 원장입니다. 원하시는 날짜가 있으실까요?',time:'오전 9:35'},{me:false,text:'이번 주 금요일 오전도 가능할까요?',time:'오전 9:42'}]},
+  {id:'t2',name:'박지우',contact:'@jiwoo_daily',channel:'instagram',unread:true,time:'오전 8:18',preview:'예약금은 어디로 보내면 될까요?',memo:'붉은 잔흔, 콤보눈썹 상담',messages:[{me:false,text:'예약금은 어디로 보내면 될까요?',time:'오전 8:18'}]},
+  {id:'t3',name:'정수아',contact:'010-7771-9021',channel:'sms',unread:true,time:'어제',preview:'수유 중에도 시술이 가능할까요?',memo:'안전 안내 후 예약 결정',messages:[{me:false,text:'안녕하세요. 수유 중에도 눈썹 시술이 가능할까요?',time:'어제 오후 7:12'}]},
+  {id:'t4',name:'한예림',contact:'010-3420-8805',channel:'call',unread:true,time:'어제',preview:'통화 메모: 다음 주 평일 저녁 희망',memo:'퇴근 후 6시 이후만 가능',messages:[{me:false,text:'[전화 상담 기록] 다음 주 평일 저녁 시간 문의. 기존 눈썹 잔흔은 거의 없음.',time:'어제 오후 4:30'}]},
+  {id:'t5',name:'이하늘',contact:'010-6812-4430',channel:'sms',unread:false,time:'월요일',preview:'네, 그날 뵐게요!',memo:'리터치 고객',messages:[{me:true,text:'금일 예약 다시 한번 안내드립니다.',time:'월요일 오전 10:02'},{me:false,text:'네, 그날 뵐게요!',time:'월요일 오전 10:05'}]}
+];
 
-function show(id){ screens.forEach(s=>s.classList.toggle('active',s.id===id)); current=id; scrollTo(0,0); }
-function toast(msg){ const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800); }
-$$('[data-next]').forEach(b=>b.onclick=()=>show(b.dataset.next));
-$('#restartBtn').onclick=()=>show('home'); $('#finishBtn').onclick=()=>{ $('#bookingForm').reset(); show('home'); };
+let bookings = load('salon_bookings', seedBookings);
+let threads = load('salon_threads', seedThreads);
+let activeThread = threads[0]?.id;
+let channelFilter = 'all';
+let bookingFilter = 'all';
 
-function loadFile(file){
-  if(!file) return;
-  if(!file.type.startsWith('image/')) return toast('이미지 파일을 선택해 주세요.');
-  const reader=new FileReader();
-  reader.onload=e=>{ photo.onload=()=>{ setupCanvas(); show('editor'); draw(); }; photo.src=e.target.result; };
-  reader.readAsDataURL(file);
+function shiftDate(days){const d=new Date();d.setDate(d.getDate()+days);return d.toISOString().slice(0,10)}
+function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
+function save(){localStorage.setItem('salon_bookings',JSON.stringify(bookings));localStorage.setItem('salon_threads',JSON.stringify(threads))}
+function money(v){return Number(v||0).toLocaleString('ko-KR')+'원'}
+function formatDate(v){const d=new Date(v+'T00:00:00');return `${d.getMonth()+1}.${String(d.getDate()).padStart(2,'0')} (${['일','월','화','수','목','금','토'][d.getDay()]})`}
+function toast(text){const el=$('#toast');el.textContent=text;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
+
+const now=new Date();$('#todayLabel').textContent=`${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 · ${['일요일','월요일','화요일','수요일','목요일','금요일','토요일'][now.getDay()]}`;
+
+function navigate(page){
+  $$('.page').forEach(el=>el.classList.toggle('active',el.id===page+'Page'));
+  $$('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
+  const titles={dashboard:'오늘의 살롱',inbox:'통합 문의함',bookings:'예약 문서',customers:'고객 기록'};
+  $('#pageTitle').textContent=titles[page]; $('#sidebar').classList.remove('open');
+  if(page==='inbox')renderInbox(); if(page==='bookings')renderBookings(); if(page==='customers')renderCustomers();
 }
-$('#cameraInput').onchange=e=>loadFile(e.target.files[0]);
-$('#galleryInput').onchange=e=>loadFile(e.target.files[0]);
+$$('.nav-item').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
+$$('[data-go]').forEach(b=>b.onclick=()=>navigate(b.dataset.go));
+$('#menuBtn').onclick=()=>$('#sidebar').classList.toggle('open');
 
-function setupCanvas(){
-  const max=1100, scale=Math.min(1,max/photo.width); canvas.width=photo.width*scale; canvas.height=photo.height*scale;
-  state.x=0; state.y=-canvas.height*.04;
+function renderDashboard(){
+  const today=bookings.filter(b=>b.date===todayISO&&b.status!=='취소');
+  const unread=threads.filter(t=>t.unread).length;
+  const weekEnd=shiftDate(7), confirmed=bookings.filter(b=>b.date>=todayISO&&b.date<=weekEnd&&b.status==='예약확정');
+  $('#metricToday').textContent=today.length;$('#welcomeToday').textContent=today.length+'건';
+  $('#metricUnread').textContent=unread;$('#welcomeUnread').textContent=unread+'건';$('#inboxBadge').textContent=unread;$('#inboxBadge').style.display=unread?'block':'none';
+  $('#metricWeek').textContent=confirmed.length;$('#metricRevenue').textContent=Math.round(confirmed.reduce((s,b)=>s+Number(b.price||0),0)/10000);
+  $('#todaySchedule').innerHTML=today.sort((a,b)=>a.time.localeCompare(b.time)).map(b=>`<div class="schedule-item"><time>${b.time}</time><i class="bar"></i><div><b>${escapeHTML(b.name)} · ${escapeHTML(b.service)}</b><small>${channelName[b.channel]} · ${escapeHTML(b.memo||'메모 없음')}</small></div><span class="status ${b.status}">${b.status}</span></div>`).join('')||'<p class="empty">오늘 예약이 없습니다.</p>';
+  $('#recentInquiries').innerHTML=threads.slice(0,5).map(t=>`<div class="recent-item" data-thread="${t.id}"><span class="avatar">${initials(t.name)}</span><div><b>${escapeHTML(t.name)}</b><small>${escapeHTML(t.preview)}</small></div><span class="channel-icon">${channelName[t.channel]}</span></div>`).join('');
+  $$('[data-thread]').forEach(el=>el.onclick=()=>{activeThread=el.dataset.thread;navigate('inbox')});
 }
-function traceBrow(c, style, x,y,w,flip,angle){
-  c.save(); c.translate(x,y); c.rotate((flip?-angle:angle)*Math.PI/180); c.scale(flip?-1:1,1);
-  const pts=style.path.map(([px,py])=>[px*w,(py-.5)*w*.35]);
-  c.beginPath(); c.moveTo(...pts[0]);
-  for(let i=1;i<pts.length-1;i++){ const mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;c.quadraticCurveTo(...pts[i],mx,my); }
-  c.quadraticCurveTo(...pts.at(-2),...pts.at(-1));
-  for(let i=pts.length-1;i>=0;i--){ const taper=1-Math.abs(i-(pts.length-1)/2)/((pts.length-1)/2); c.lineTo(pts[i][0],pts[i][1]+w*style.thick*(.35+.65*taper)); }
-  c.closePath(); c.fill(); c.restore();
-}
-function draw(){
-  if(!photo.complete)return; ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(photo,0,0,canvas.width,canvas.height);
-  const w=canvas.width*.245*(state.size/100), gap=canvas.width*.065*(state.gap/100), cx=canvas.width/2+state.x, y=canvas.height*.38+state.y;
-  ctx.fillStyle=colors[state.color];ctx.globalAlpha=state.opacity/100;
-  traceBrow(ctx,styles[state.style],cx-gap-w,y,w,false,state.angle); traceBrow(ctx,styles[state.style],cx+gap+w,y,w,true,state.angle);ctx.globalAlpha=1;
-}
-function styleSvg(s){ const p=s.path.map(([x,y])=>`${x*90+4},${y*27}`).join(' ');return `<svg viewBox="0 0 98 28"><polyline points="${p}" fill="none" stroke="#5a4036" stroke-width="${s.thick*17}" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
-styles.forEach((s,i)=>{const b=document.createElement('button');b.className='style-card'+(i===0?' active':'');b.type='button';b.innerHTML=styleSvg(s)+`<small>${s.name}</small>`;b.onclick=()=>{state.style=i;$$('.style-card').forEach((x,j)=>x.classList.toggle('active',i===j));draw()};$('#styleList').append(b)});
-colors.forEach((c,i)=>{const b=document.createElement('button');b.className='color'+(i===1?' active':'');b.type='button';b.style.background=c;b.setAttribute('aria-label',`눈썹 색상 ${i+1}`);b.onclick=()=>{state.color=i;$$('.color').forEach((x,j)=>x.classList.toggle('active',i===j));draw()};$('#colorList').append(b)});
-[['sizeRange','size'],['gapRange','gap'],['angleRange','angle'],['opacityRange','opacity']].forEach(([id,key])=>{$('#'+id).oninput=e=>{state[key]=+e.target.value;draw()}});
-$('#resetAdjust').onclick=()=>{Object.assign(state,{size:100,gap:100,angle:0,opacity:78,x:0,y:-canvas.height*.04});[['sizeRange',100],['gapRange',100],['angleRange',0],['opacityRange',78]].forEach(([id,v])=>$('#'+id).value=v);draw()};
 
-function point(e){const r=canvas.getBoundingClientRect(),p=e.touches?e.touches[0]:e;return{x:(p.clientX-r.left)*canvas.width/r.width,y:(p.clientY-r.top)*canvas.height/r.height}}
-canvas.addEventListener('pointerdown',e=>{dragging=true;lastPoint=point(e);canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=point(e);state.x+=p.x-lastPoint.x;state.y+=p.y-lastPoint.y;lastPoint=p;draw()});canvas.addEventListener('pointerup',()=>dragging=false);
-canvas.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(lastPinch)state.size=Math.max(55,Math.min(145,state.size*d/lastPinch));lastPinch=d;$('#sizeRange').value=state.size;draw()}},{passive:false});canvas.addEventListener('touchend',()=>lastPinch=0);
+function filteredThreads(){const q=$('#threadSearch').value.trim().toLowerCase();return threads.filter(t=>(channelFilter==='all'||t.channel===channelFilter)&&(!q||[t.name,t.contact,t.preview].join(' ').toLowerCase().includes(q)))}
+function renderInbox(){
+  const list=filteredThreads(); if(!list.some(t=>t.id===activeThread))activeThread=list[0]?.id;
+  $('#threadList').innerHTML=list.map(t=>`<div class="thread ${t.id===activeThread?'active':''} ${t.unread?'unread':''}" data-select-thread="${t.id}"><span class="avatar">${initials(t.name)}</span><div><b>${escapeHTML(t.name)}</b><small>${channelName[t.channel]} · ${escapeHTML(t.contact||'')}</small></div><small>${t.time}</small><p>${escapeHTML(t.preview)}</p></div>`).join('')||'<p class="empty">검색 결과가 없습니다.</p>';
+  $$('[data-select-thread]').forEach(el=>el.onclick=()=>{activeThread=el.dataset.selectThread;const t=threads.find(x=>x.id===activeThread);t.unread=false;save();renderInbox();renderDashboard()});
+  const t=threads.find(x=>x.id===activeThread);
+  if(!t){$('#conversation').innerHTML='<div class="empty">문의를 선택해 주세요.</div>';$('#customerCard').innerHTML='';return}
+  $('#conversation').innerHTML=`<div class="conversation-head"><div><b>${escapeHTML(t.name)}</b><small>${channelName[t.channel]} · ${escapeHTML(t.contact||'연락처 없음')}</small></div><button class="secondary" id="convertBtn">예약 전환</button></div><div class="messages">${t.messages.map(m=>`<div class="message ${m.me?'me':''}"><p>${escapeHTML(m.text)}</p><small>${m.time}</small></div>`).join('')}</div><div class="reply"><textarea id="replyText" rows="2" placeholder="답변 또는 상담 기록을 입력하세요"></textarea><button class="primary" id="sendReply">기록</button></div>`;
+  $('#customerCard').innerHTML=`<div class="customer-top"><span class="avatar">${initials(t.name)}</span><h3>${escapeHTML(t.name)}</h3><p>${escapeHTML(t.contact||'연락처 미등록')}</p></div><div class="info-list"><div><small>유입 채널</small><b>${channelName[t.channel]}</b></div><div><small>최근 문의</small><b>${t.time}</b></div><div><small>예약 기록</small><b>${bookings.filter(b=>b.name===t.name).length}건</b></div></div><div class="memo-box"><label>고객 상담 메모</label><textarea id="threadMemo" rows="6">${escapeHTML(t.memo||'')}</textarea><button class="secondary" id="saveMemo">메모 저장</button></div>`;
+  $('#sendReply').onclick=()=>{const text=$('#replyText').value.trim();if(!text)return;t.messages.push({me:true,text,time:'방금'});t.preview=text;t.time='방금';save();renderInbox();toast('상담 기록을 저장했습니다')};
+  $('#saveMemo').onclick=()=>{t.memo=$('#threadMemo').value;save();toast('고객 메모를 저장했습니다')};
+  $('#convertBtn').onclick=()=>openBooking({name:t.name,phone:t.contact,channel:t.channel,memo:t.memo});
+}
 
-$('#chooseBtn').onclick=()=>{$('#resultStyle').textContent=styles[state.style].name;$('#resultImage').src=canvas.toDataURL('image/jpeg',.9);show('result')};
-$('#editAgain').onclick=()=>show('editor');
-$('#downloadBtn').onclick=()=>{const a=document.createElement('a');a.download='my-brow-preview.jpg';a.href=$('#resultImage').src;a.click();toast('미리보기 사진을 저장했어요.')};
-const today=new Date();today.setDate(today.getDate()+1);$('#dateInput').min=today.toISOString().slice(0,10);
-$('#bookingForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));$('#customerName').textContent=d.name;$('#bookingSummary').innerHTML=`<b>선택 디자인</b> · ${styles[state.style].name}<br><b>희망 일정</b> · ${d.date} ${d.time}<br><b>연락처</b> · ${d.phone}`;show('done')};
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+function renderBookings(){
+  const rows=bookings.filter(b=>bookingFilter==='all'||b.status===bookingFilter).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  $('#bookingTable').innerHTML=rows.map(b=>`<tr><td><b>${formatDate(b.date)}</b><small>${b.time}</small></td><td><b>${escapeHTML(b.name)}</b><small>${escapeHTML(b.phone)}</small></td><td>${channelName[b.channel]}</td><td>${escapeHTML(b.service)}</td><td>${money(b.deposit)}</td><td><span class="status ${b.status}">${b.status}</span></td><td title="${escapeHTML(b.memo||'')}">${escapeHTML((b.memo||'-').slice(0,24))}</td><td><button class="more-btn" data-edit="${b.id}">수정</button></td></tr>`).join('')||'<tr><td colspan="8">예약이 없습니다.</td></tr>';
+  $$('[data-edit]').forEach(b=>b.onclick=()=>openBooking(bookings.find(x=>x.id===b.dataset.edit)));
+}
+
+function renderCustomers(){
+  const q=$('#customerSearch').value.trim().toLowerCase();const map=new Map();
+  bookings.forEach(b=>{if(!map.has(b.name))map.set(b.name,{name:b.name,contact:b.phone,channel:b.channel,visits:0,last:'',memo:b.memo});const c=map.get(b.name);if(b.status==='시술완료')c.visits++;if(b.date>c.last)c.last=b.date});
+  threads.forEach(t=>{if(!map.has(t.name))map.set(t.name,{name:t.name,contact:t.contact,channel:t.channel,visits:0,last:'',memo:t.memo})});
+  const data=[...map.values()].filter(c=>!q||[c.name,c.contact,c.memo].join(' ').toLowerCase().includes(q));
+  $('#customerGrid').innerHTML=data.map(c=>`<article class="customer-box"><div class="top"><span class="avatar">${initials(c.name)}</span><div><h3>${escapeHTML(c.name)}</h3><p>${escapeHTML(c.contact||'연락처 없음')} · ${channelName[c.channel]}</p></div></div><div class="stats"><div><small>완료 시술</small><b>${c.visits}회</b></div><div><small>최근/예정</small><b>${c.last?formatDate(c.last):'-'}</b></div></div><small>${escapeHTML(c.memo||'등록된 고객 메모가 없습니다.')}</small></article>`).join('');
+}
+
+function openBooking(data={}){const f=$('#bookingForm');f.reset();$('#modalTitle').textContent=data.id?'예약 수정':'새 예약 등록';for(const [k,v] of Object.entries(data)){if(f.elements[k])f.elements[k].value=v}if(!data.date)f.elements.date.value=todayISO;if(!data.time)f.elements.time.value='10:00';$('#bookingModal').classList.add('open');$('#bookingModal').setAttribute('aria-hidden','false')}
+function closeBooking(){$('#bookingModal').classList.remove('open');$('#bookingModal').setAttribute('aria-hidden','true')}
+$$('[data-open-modal]').forEach(b=>b.onclick=()=>openBooking());$$('[data-close-modal]').forEach(b=>b.onclick=closeBooking);
+$('#bookingForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const isEdit=Boolean(d.id);d.price=Number(d.price);d.deposit=Number(d.deposit);if(isEdit){const i=bookings.findIndex(b=>b.id===d.id);bookings[i]=d}else{d.id='b'+Date.now();bookings.push(d)}save();closeBooking();renderDashboard();renderBookings();toast(isEdit?'예약 문서를 수정했습니다':'새 예약을 등록했습니다')};
+
+$('#newInquiryBtn').onclick=()=>$('#inquiryModal').classList.add('open');$$('[data-close-inquiry]').forEach(b=>b.onclick=()=>$('#inquiryModal').classList.remove('open'));
+$('#inquiryForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const t={id:'t'+Date.now(),name:d.name,contact:d.contact,channel:d.channel,unread:false,time:'방금',preview:d.message,memo:'',messages:[{me:false,text:d.message,time:'방금'}]};threads.unshift(t);activeThread=t.id;save();e.target.reset();$('#inquiryModal').classList.remove('open');renderInbox();renderDashboard();toast('새 문의 기록을 추가했습니다')};
+
+$('#threadSearch').oninput=renderInbox;$('#customerSearch').oninput=renderCustomers;
+$$('[data-filter]').forEach(b=>b.onclick=()=>{channelFilter=b.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderInbox()});
+$$('[data-booking-filter]').forEach(b=>b.onclick=()=>{bookingFilter=b.dataset.bookingFilter;$$('[data-booking-filter]').forEach(x=>x.classList.toggle('active',x===b));renderBookings()});
+$('#exportBtn').onclick=()=>{const headers=['예약일','시간','고객명','연락처','채널','서비스','금액','예약금','상태','메모'];const rows=bookings.map(b=>[b.date,b.time,b.name,b.phone,channelName[b.channel],b.service,b.price,b.deposit,b.status,b.memo]);const csv='\ufeff'+[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`살롱예약_${todayISO}.csv`;a.click();URL.revokeObjectURL(a.href);toast('예약 문서를 내려받았습니다')};
+$('#searchBtn').onclick=()=>{navigate('inbox');$('#threadSearch').focus()};
+function escapeHTML(v=''){return String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+
+renderDashboard();renderInbox();renderBookings();renderCustomers();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
