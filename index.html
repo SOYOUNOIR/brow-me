@@ -18,11 +18,12 @@
         <button class="nav-item" data-page="inbox"><i>◌</i><span>통합 문의함</span><b id="inboxBadge">4</b></button>
         <button class="nav-item" data-page="bookings"><i>▦</i><span>예약 문서</span></button>
         <button class="nav-item" data-page="customers"><i>♙</i><span>고객 기록</span></button>
+        <button class="nav-item" data-page="settings"><i>⚙</i><span>연동 설정</span></button>
       </nav>
       <div class="channel-state">
         <p>문의 채널</p>
-        <div><span class="dot instagram"></span>인스타그램 DM <small>수동 기록</small></div>
-        <div><span class="dot sms"></span>문자 예약 <small>수동 기록</small></div>
+        <div><span class="dot instagram"></span>인스타그램 DM <small>연결 준비</small></div>
+        <div><span class="dot sms"></span>문자 예약 <small>연결 준비</small></div>
         <div><span class="dot call"></span>전화 문의 <small>수동 기록</small></div>
       </div>
       <div class="profile"><span>소</span><div><b>소유 원장</b><small>관리자</small></div><button>•••</button></div>
@@ -66,6 +67,16 @@
       <section class="page" id="customersPage">
         <div class="page-tools"><div class="view-title"><span class="section-kicker">CUSTOMER NOTES</span><h2>고객 기록</h2></div><div class="search"><span>⌕</span><input id="customerSearch" placeholder="고객 검색" /></div></div>
         <div class="customer-grid" id="customerGrid"></div>
+      </section>
+
+      <section class="page" id="settingsPage">
+        <div class="view-title settings-title"><span class="section-kicker">CHANNEL SETTINGS</span><h2>연동 설정</h2><p>계정 비밀번호나 API 키는 공개 코드에 저장하지 않습니다.</p></div>
+        <div class="settings-grid">
+          <article class="panel setting-card"><div class="setting-head"><span class="setting-logo instagram">◎</span><div><h3>Instagram</h3><p>비즈니스 계정 DM</p></div><span class="connection pending">연결 준비</span></div><label>Instagram 계정<input id="instagramHandle" value="@soyou.noir" readonly /></label><div class="requirements"><b>자동연동에 필요한 설정</b><span>✓ 비즈니스 계정 확인됨</span><span>○ Meta 개발자 앱 생성</span><span>○ 메시지 권한 승인</span><span>○ 웹훅 서버 연결</span></div><button class="primary" id="metaConnectBtn">Meta 연결 안내 보기</button></article>
+          <article class="panel setting-card"><div class="setting-head"><span class="setting-logo sms">▤</span><div><h3>문자 예약</h3><p>업무용 수신번호 연동</p></div><span class="connection pending">연결 준비</span></div><label>내 연락처<input id="ownerPhone" inputmode="tel" placeholder="이 기기에만 저장됩니다" /></label><label>문자 연동 업체<select id="smsProvider"><option value="">선택 안 함</option><option>솔라피</option><option>알리고</option><option>Twilio</option><option>기타</option></select></label><p class="privacy-note">일반 휴대폰 문자함은 웹앱이 직접 읽을 수 없습니다. 문자 API 업체의 수신번호가 필요합니다.</p><button class="secondary" id="savePrivateSettings">이 기기에 설정 저장</button></article>
+          <article class="panel setting-card danger-card"><div class="setting-head"><span class="setting-logo call">⌁</span><div><h3>데이터 관리</h3><p>현재 기기의 상담 기록</p></div></div><p class="privacy-note">기록은 현재 브라우저에만 저장됩니다. 브라우저 데이터를 삭제하면 함께 사라집니다.</p><button class="secondary" id="clearDataBtn">모든 문의·예약 초기화</button></article>
+        </div>
+        <div class="integration-guide" id="integrationGuide"><button class="close-guide" id="closeGuide">×</button><span class="section-kicker">META CONNECTION</span><h3>@soyou.noir 연결 순서</h3><ol><li>Meta for Developers에서 비즈니스 유형 앱을 만듭니다.</li><li>Instagram API with Instagram Login을 추가합니다.</li><li><code>instagram_business_basic</code>과 <code>instagram_business_manage_messages</code> 권한을 설정합니다.</li><li>HTTPS 백엔드에 메시지 웹훅을 만들고 <code>messages</code> 이벤트를 구독합니다.</li><li>로그인 승인 후 발급된 토큰은 서버 비밀환경변수에 저장합니다.</li></ol><p>Meta 앱 ID와 호스팅할 백엔드가 준비되면 실제 연결 버튼을 활성화할 수 있습니다.</p></div>
       </section>
     </main>
   </div>

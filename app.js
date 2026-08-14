@@ -4,31 +4,18 @@ const channelName = { instagram: '인스타 DM', sms: '문자', call: '전화' }
 const initials = (name) => name.slice(0, 1);
 const todayISO = new Date().toISOString().slice(0, 10);
 
-const seedBookings = [
-  {id:'b1',name:'김서연',phone:'010-2481-3092',channel:'instagram',date:todayISO,time:'10:30',service:'자연눈썹',price:170000,deposit:50000,status:'예약확정',memo:'결 정돈된 일자형, 첫 시술이라 자연스럽게'},
-  {id:'b2',name:'이하늘',phone:'010-6812-4430',channel:'sms',date:todayISO,time:'13:00',service:'눈썹 리터치',price:80000,deposit:0,status:'예약확정',memo:'지난 시술 후 6주 리터치'},
-  {id:'b3',name:'박지우',phone:'@jiwoo_daily',channel:'instagram',date:todayISO,time:'16:30',service:'콤보눈썹',price:190000,deposit:50000,status:'예약금대기',memo:'붉은 잔흔 있음. 방문 시 상태 확인'},
-  {id:'b4',name:'최유진',phone:'010-9913-2054',channel:'call',date:shiftDate(1),time:'11:00',service:'그라데이션',price:180000,deposit:50000,status:'예약확정',memo:'오전 시간 선호'},
-  {id:'b5',name:'정수아',phone:'010-7771-9021',channel:'sms',date:shiftDate(2),time:'14:00',service:'자연눈썹',price:170000,deposit:0,status:'문의',memo:'수유 중 시술 가능 여부 문의'},
-  {id:'b6',name:'오민지',phone:'@minz.zip',channel:'instagram',date:shiftDate(-2),time:'12:30',service:'자연눈썹',price:170000,deposit:50000,status:'시술완료',memo:'다음 리터치 9월 중 안내'}
-];
-const seedThreads = [
-  {id:'t1',name:'김서연',contact:'@seoyeon_k',channel:'instagram',unread:true,time:'오전 9:42',preview:'이번 주 금요일 오전도 가능할까요?',memo:'자연스럽고 결이 살아있는 스타일 선호',messages:[{me:false,text:'안녕하세요! 자연눈썹 예약 문의드려요.',time:'오전 9:31'},{me:true,text:'안녕하세요, 소유 원장입니다. 원하시는 날짜가 있으실까요?',time:'오전 9:35'},{me:false,text:'이번 주 금요일 오전도 가능할까요?',time:'오전 9:42'}]},
-  {id:'t2',name:'박지우',contact:'@jiwoo_daily',channel:'instagram',unread:true,time:'오전 8:18',preview:'예약금은 어디로 보내면 될까요?',memo:'붉은 잔흔, 콤보눈썹 상담',messages:[{me:false,text:'예약금은 어디로 보내면 될까요?',time:'오전 8:18'}]},
-  {id:'t3',name:'정수아',contact:'010-7771-9021',channel:'sms',unread:true,time:'어제',preview:'수유 중에도 시술이 가능할까요?',memo:'안전 안내 후 예약 결정',messages:[{me:false,text:'안녕하세요. 수유 중에도 눈썹 시술이 가능할까요?',time:'어제 오후 7:12'}]},
-  {id:'t4',name:'한예림',contact:'010-3420-8805',channel:'call',unread:true,time:'어제',preview:'통화 메모: 다음 주 평일 저녁 희망',memo:'퇴근 후 6시 이후만 가능',messages:[{me:false,text:'[전화 상담 기록] 다음 주 평일 저녁 시간 문의. 기존 눈썹 잔흔은 거의 없음.',time:'어제 오후 4:30'}]},
-  {id:'t5',name:'이하늘',contact:'010-6812-4430',channel:'sms',unread:false,time:'월요일',preview:'네, 그날 뵐게요!',memo:'리터치 고객',messages:[{me:true,text:'금일 예약 다시 한번 안내드립니다.',time:'월요일 오전 10:02'},{me:false,text:'네, 그날 뵐게요!',time:'월요일 오전 10:05'}]}
-];
+const seedBookings = [];
+const seedThreads = [];
 
-let bookings = load('salon_bookings', seedBookings);
-let threads = load('salon_threads', seedThreads);
+let bookings = load('salon_bookings_v2', seedBookings);
+let threads = load('salon_threads_v2', seedThreads);
 let activeThread = threads[0]?.id;
 let channelFilter = 'all';
 let bookingFilter = 'all';
 
 function shiftDate(days){const d=new Date();d.setDate(d.getDate()+days);return d.toISOString().slice(0,10)}
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
-function save(){localStorage.setItem('salon_bookings',JSON.stringify(bookings));localStorage.setItem('salon_threads',JSON.stringify(threads))}
+function save(){localStorage.setItem('salon_bookings_v2',JSON.stringify(bookings));localStorage.setItem('salon_threads_v2',JSON.stringify(threads))}
 function money(v){return Number(v||0).toLocaleString('ko-KR')+'원'}
 function formatDate(v){const d=new Date(v+'T00:00:00');return `${d.getMonth()+1}.${String(d.getDate()).padStart(2,'0')} (${['일','월','화','수','목','금','토'][d.getDay()]})`}
 function toast(text){const el=$('#toast');el.textContent=text;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
@@ -38,9 +25,9 @@ const now=new Date();$('#todayLabel').textContent=`${now.getFullYear()}년 ${now
 function navigate(page){
   $$('.page').forEach(el=>el.classList.toggle('active',el.id===page+'Page'));
   $$('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
-  const titles={dashboard:'오늘의 살롱',inbox:'통합 문의함',bookings:'예약 문서',customers:'고객 기록'};
+  const titles={dashboard:'오늘의 살롱',inbox:'통합 문의함',bookings:'예약 문서',customers:'고객 기록',settings:'연동 설정'};
   $('#pageTitle').textContent=titles[page]; $('#sidebar').classList.remove('open');
-  if(page==='inbox')renderInbox(); if(page==='bookings')renderBookings(); if(page==='customers')renderCustomers();
+  if(page==='inbox')renderInbox(); if(page==='bookings')renderBookings(); if(page==='customers')renderCustomers(); if(page==='settings')loadPrivateSettings();
 }
 $$('.nav-item').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
 $$('[data-go]').forEach(b=>b.onclick=()=>navigate(b.dataset.go));
@@ -99,6 +86,10 @@ $$('[data-filter]').forEach(b=>b.onclick=()=>{channelFilter=b.dataset.filter;$$(
 $$('[data-booking-filter]').forEach(b=>b.onclick=()=>{bookingFilter=b.dataset.bookingFilter;$$('[data-booking-filter]').forEach(x=>x.classList.toggle('active',x===b));renderBookings()});
 $('#exportBtn').onclick=()=>{const headers=['예약일','시간','고객명','연락처','채널','서비스','금액','예약금','상태','메모'];const rows=bookings.map(b=>[b.date,b.time,b.name,b.phone,channelName[b.channel],b.service,b.price,b.deposit,b.status,b.memo]);const csv='\ufeff'+[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`살롱예약_${todayISO}.csv`;a.click();URL.revokeObjectURL(a.href);toast('예약 문서를 내려받았습니다')};
 $('#searchBtn').onclick=()=>{navigate('inbox');$('#threadSearch').focus()};
+function loadPrivateSettings(){const s=load('salon_private_settings',{});$('#ownerPhone').value=s.phone||'';$('#smsProvider').value=s.provider||''}
+$('#savePrivateSettings').onclick=()=>{localStorage.setItem('salon_private_settings',JSON.stringify({phone:$('#ownerPhone').value,provider:$('#smsProvider').value}));toast('이 기기에만 설정을 저장했습니다')};
+$('#metaConnectBtn').onclick=()=>$('#integrationGuide').classList.add('open');$('#closeGuide').onclick=()=>$('#integrationGuide').classList.remove('open');
+$('#clearDataBtn').onclick=()=>{if(!confirm('현재 기기의 모든 문의와 예약을 삭제할까요?'))return;bookings=[];threads=[];activeThread=undefined;save();renderDashboard();renderInbox();renderBookings();renderCustomers();toast('모든 상담 데이터를 초기화했습니다')};
 function escapeHTML(v=''){return String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
 
 renderDashboard();renderInbox();renderBookings();renderCustomers();
