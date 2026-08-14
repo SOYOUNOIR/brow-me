@@ -34,7 +34,7 @@ $$('[data-go]').forEach(b=>b.onclick=()=>navigate(b.dataset.go));
 $('#menuBtn').onclick=()=>$('#sidebar').classList.toggle('open');
 
 function renderDashboard(){
-  const today=bookings.filter(b=>b.date===todayISO&&b.status!=='취소');
+  const today=bookings.filter(b=>b.date===todayISO&&!['취소','노쇼'].includes(b.status));
   const unread=threads.filter(t=>t.unread).length;
   const weekEnd=shiftDate(7), confirmed=bookings.filter(b=>b.date>=todayISO&&b.date<=weekEnd&&b.status==='예약확정');
   $('#metricToday').textContent=today.length;$('#welcomeToday').textContent=today.length+'건';
@@ -61,9 +61,21 @@ function renderInbox(){
 
 function renderBookings(){
   const rows=bookings.filter(b=>bookingFilter==='all'||b.status===bookingFilter).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-  $('#bookingTable').innerHTML=rows.map(b=>`<tr><td><b>${formatDate(b.date)}</b><small>${b.time}</small></td><td><b>${escapeHTML(b.name)}</b><small>${escapeHTML(b.phone)}</small></td><td>${channelName[b.channel]}</td><td>${escapeHTML(b.service)}</td><td>${money(b.deposit)}</td><td><span class="status ${b.status}">${b.status}</span></td><td title="${escapeHTML(b.memo||'')}">${escapeHTML((b.memo||'-').slice(0,24))}</td><td><button class="more-btn" data-edit="${b.id}">예약 내용 다듬기</button></td></tr>`).join('')||'<tr><td colspan="8">예약이 없습니다.</td></tr>';
+  $('#bookingTable').innerHTML=rows.map(b=>`<tr><td><b>${formatDate(b.date)}</b><small>${b.time}</small></td><td><b>${escapeHTML(b.name)}</b><small>${escapeHTML(b.phone)}</small></td><td>${channelName[b.channel]}</td><td>${escapeHTML(b.service)}</td><td>${money(b.deposit)}</td><td><span class="status ${b.status}">${b.status}</span></td><td title="${escapeHTML(b.memo||'')}">${escapeHTML((b.memo||'-').slice(0,24))}</td><td><button class="more-btn" data-message="${b.id}">안내문 복사</button>${nextStatus(b.status)?`<button class="more-btn" data-advance="${b.id}">${nextStatus(b.status)}로 넘기기</button>`:''}<button class="more-btn" data-edit="${b.id}">내용 다듬기</button></td></tr>`).join('')||'<tr><td colspan="8">아직 접수된 예약이 없습니다.</td></tr>';
   $$('[data-edit]').forEach(b=>b.onclick=()=>openBooking(bookings.find(x=>x.id===b.dataset.edit)));
+  $$('[data-advance]').forEach(el=>el.onclick=()=>{const b=bookings.find(x=>x.id===el.dataset.advance);b.status=nextStatus(b.status);save();renderBookings();renderDashboard();toast(`${b.name} 고객을 ${b.status} 상태로 변경했습니다`)});
+  $$('[data-message]').forEach(el=>el.onclick=()=>copyCustomerMessage(bookings.find(x=>x.id===el.dataset.message)));
 }
+
+function nextStatus(status){return ({'문의':'예약금대기','예약금대기':'예약확정','예약확정':'방문예정','방문예정':'방문완료'})[status]||''}
+function customerMessage(b){
+  if(b.status==='문의')return `[소유누아] ${b.name}님, ${formatDate(b.date)} ${b.time} ${b.service} 예약을 원하시면 예약금 안내를 도와드릴게요.`;
+  if(b.status==='예약금대기')return `[소유누아] ${b.name}님, 예약금 입금 확인 후 ${formatDate(b.date)} ${b.time} 예약이 최종 확정됩니다.`;
+  if(b.status==='예약확정')return `[소유누아] ${b.name}님, ${formatDate(b.date)} ${b.time} ${b.service} 예약이 확정되었습니다. 일정 변경은 미리 말씀해 주세요.`;
+  if(b.status==='방문예정')return `[소유누아] ${b.name}님, ${formatDate(b.date)} ${b.time} 예약입니다. 예약 시간에 맞춰 편하게 방문해 주세요.`;
+  return `[소유누아] ${b.name}님, 오늘 방문해 주셔서 감사합니다. 관리 중 궁금한 점은 언제든 DM 주세요.`;
+}
+async function copyCustomerMessage(b){try{await navigator.clipboard.writeText(customerMessage(b));toast(`${b.name} 고객 안내문을 복사했습니다`)}catch{toast('안내문을 복사하지 못했습니다')}}
 
 function renderCustomers(){
   const q=$('#customerSearch').value.trim().toLowerCase();const map=new Map();
@@ -86,6 +98,7 @@ $$('[data-filter]').forEach(b=>b.onclick=()=>{channelFilter=b.dataset.filter;$$(
 $$('[data-booking-filter]').forEach(b=>b.onclick=()=>{bookingFilter=b.dataset.bookingFilter;$$('[data-booking-filter]').forEach(x=>x.classList.toggle('active',x===b));renderBookings()});
 $('#exportBtn').onclick=()=>{const headers=['예약일','시간','고객명','연락처','채널','서비스','금액','예약금','상태','메모'];const rows=bookings.map(b=>[b.date,b.time,b.name,b.phone,channelName[b.channel],b.service,b.price,b.deposit,b.status,b.memo]);const csv='\ufeff'+[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`살롱예약_${todayISO}.csv`;a.click();URL.revokeObjectURL(a.href);toast('예약 문서를 내려받았습니다')};
 $('#searchBtn').onclick=()=>{navigate('inbox');$('#threadSearch').focus()};
+$('#shareBookingLink').onclick=async()=>{const url=new URL('reserve.html',location.href).href;try{await navigator.clipboard.writeText(url);toast('고객에게 보낼 예약 요청 링크를 복사했습니다')}catch{prompt('아래 링크를 복사해 고객에게 보내세요',url)}};
 function loadPrivateSettings(){const s=load('salon_private_settings',{});$('#ownerPhone').value=s.phone||'';$('#smsProvider').value=s.provider||''}
 $('#savePrivateSettings').onclick=()=>{localStorage.setItem('salon_private_settings',JSON.stringify({phone:$('#ownerPhone').value,provider:$('#smsProvider').value}));toast('이 기기에만 설정을 저장했습니다')};
 $('#metaConnectBtn').onclick=()=>$('#integrationGuide').classList.add('open');$('#closeGuide').onclick=()=>$('#integrationGuide').classList.remove('open');
